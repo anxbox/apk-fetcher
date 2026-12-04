@@ -88,13 +88,39 @@ jobs:
           print('RELEASE_URL=' + url)
           PY
 
+      - name: Split APK into base64 chunks for easy retrieval
+        if: steps.req.outputs.mode == 'download'
+        run: |
+          python - <<'PY'
+          import base64, json, os, shutil
+          d = json.load(open('result.json', encoding='utf-8'))
+          dl = d.get('download')
+          if not dl or not os.path.exists(dl.get('file', '')):
+              print('no file, skip chunks')
+              raise SystemExit(0)
+          outdir = '.apk-chunks'
+          if os.path.isdir(outdir):
+              shutil.rmtree(outdir)
+          os.makedirs(outdir)
+          raw = open(dl['file'], 'rb').read()
+          CHUNK = 512 * 1024
+          n = 0
+          for i in range(0, len(raw), CHUNK):
+              with open('%s/%03d.b64' % (outdir, n), 'w') as f:
+                  f.write(base64.b64encode(raw[i:i+CHUNK]).decode('ascii'))
+              n += 1
+          d['chunk_count'] = n
+          json.dump(d, open('result.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+          print('split into', n, 'chunks')
+          PY
+
       - name: Commit result back
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp result.json apk-result.json 2>/dev/null || true
-          git add -f apk-result.json
+          git add -f apk-result.json .apk-chunks 2>/dev/null || git add -f apk-result.json
           if git diff --cached --quiet; then
             echo "结果无变化"
           else
