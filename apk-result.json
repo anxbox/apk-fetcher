@@ -1,7 +1,27 @@
 {
   "mode": "download",
-  "query": "aCalendar",
-  "version": "2.9.5",
-  "candidate_count": 0,
-  "error": "没有找到匹配的 APK 候选"
+  "query": "https://pool.apk.aptoide.com/appupdater/org-withouthat-acalendar-2009500-77535379-fe8aaa20399a0dc372c06e21b3203cf4.apk",
+  "version": "",
+  "chosen": {
+    "source": "direct-url",
+    "name": "org-withouthat-acalendar-2009500-77535379-fe8aaa20399a0dc372c06e21b3203cf4.apk",
+    "package": "",
+    "version": "",
+    "versionCode": "",
+    "size": 0,
+    "md5": "",
+    "download_url": "https://pool.apk.aptoide.com/appupdater/org-withouthat-acalendar-2009500-77535379-fe8aaa20399a0dc372c06e21b3203cf4.apk",
+    "store": "direct"
+  },
+  "download": {
+    "file": "downloads/aCalendar-2.9.5.apk",
+    "filename": "aCalendar-2.9.5.apk",
+    "bytes": 13963564,
+    "size_mb": 13.32,
+    "md5": "fe8aaa20399a0dc372c06e21b3203cf4",
+    "sha256": "0e7d57a96b290fc107297abb41f9d8636be3dceca8d191b83fa3eac04186b630",
+    "final_url": "https://pool.apk.aptoide.com/appupdater/org-withouthat-acalendar-2009500-77535379-fe8aaa20399a0dc372c06e21b3203cf4.apk"
+  },
+  "candidates": [],
+  "md5_match": null
 }
