@@ -103,7 +103,7 @@ jobs:
               shutil.rmtree(outdir)
           os.makedirs(outdir)
           raw = open(dl['file'], 'rb').read()
-          CHUNK = 512 * 1024
+          CHUNK = 256 * 1024
           n = 0
           for i in range(0, len(raw), CHUNK):
               with open('%s/%03d.b64' % (outdir, n), 'w') as f:
