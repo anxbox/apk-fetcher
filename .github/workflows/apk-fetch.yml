@@ -75,12 +75,12 @@ jobs:
           if not dl or not os.path.exists(dl.get('file', '')):
               print('no downloaded file, skip release')
               raise SystemExit(0)
-          tag = 'apk-' + os.environ.get('GITHUB_RUN_NUMBER', '1')
+          tag = 'apk-' + os.environ.get('GITHUB_RUN_ID', '1')
           name = dl['filename']
           subprocess.run(['gh', 'release', 'create', tag, dl['file'],
                           '--title', 'APK: ' + name,
                           '--notes', 'MD5: ' + dl['md5'] + '\nSize: ' + str(dl['size_mb']) + ' MB',
-                          '--latest', '--clobber'], check=True)
+                          '--latest'], check=True)
           url = 'https://github.com/' + os.environ['GITHUB_REPOSITORY'] + '/releases/download/' + tag + '/' + name
           d['release_tag'] = tag
           d['release_url'] = url
