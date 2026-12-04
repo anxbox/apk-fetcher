@@ -1,0 +1,115 @@
+name: APK Fetcher
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apk-request.json'
+      - 'scripts/apk_fetch.py'
+      - '.github/workflows/apk-fetch.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: apk-fetcher
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Read request
+        id: req
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          default = {"mode": "download", "query": "aCalendar", "version": "2.9.5", "filename": ""}
+          r = default.copy()
+          if os.path.exists('apk-request.json'):
+              try:
+                  r.update(json.load(open('apk-request.json', encoding='utf-8')))
+              except Exception as e:
+                  print('request parse error:', e)
+          for k in ('mode', 'query', 'version', 'filename'):
+              print(f'{k}={r.get(k, "")}')
+          PY
+
+      - name: Search candidates
+        if: steps.req.outputs.mode == 'search'
+        env:
+          QUERY: ${{ steps.req.outputs.query }}
+          VERSION: ${{ steps.req.outputs.version }}
+        run: python scripts/apk_fetch.py search "$QUERY" --version "$VERSION"
+
+      - name: Download APK
+        if: steps.req.outputs.mode == 'download'
+        env:
+          QUERY: ${{ steps.req.outputs.query }}
+          VERSION: ${{ steps.req.outputs.version }}
+          FILENAME: ${{ steps.req.outputs.filename }}
+        run: python scripts/apk_fetch.py download "$QUERY" --version "$VERSION" --filename "$FILENAME" --out downloads
+
+      - name: Publish APK to Release
+        if: steps.req.outputs.mode == 'download'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          if not os.path.exists('result.json'):
+              raise SystemExit('no result.json')
+          d = json.load(open('result.json', encoding='utf-8'))
+          dl = d.get('download')
+          if not dl or not os.path.exists(dl.get('file', '')):
+              print('no downloaded file, skip release')
+              raise SystemExit(0)
+          tag = 'apk-' + os.environ.get('GITHUB_RUN_NUMBER', '1')
+          name = dl['filename']
+          subprocess.run(['gh', 'release', 'create', tag, dl['file'],
+                          '--title', 'APK: ' + name,
+                          '--notes', 'MD5: ' + dl['md5'] + '\nSize: ' + str(dl['size_mb']) + ' MB',
+                          '--latest', '--clobber'], check=True)
+          url = 'https://github.com/' + os.environ['GITHUB_REPOSITORY'] + '/releases/download/' + tag + '/' + name
+          d['release_tag'] = tag
+          d['release_url'] = url
+          json.dump(d, open('result.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+          print('RELEASE_URL=' + url)
+          PY
+
+      - name: Commit result back
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp result.json apk-result.json 2>/dev/null || true
+          git add -f apk-result.json
+          if git diff --cached --quiet; then
+            echo "结果无变化"
+          else
+            git commit -m "chore: apk fetch result [skip ci]"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              git pull --rebase origin main || true
+            done
+          fi
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## APK Fetcher" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          head -c 6000 result.json >> "$GITHUB_STEP_SUMMARY" || true
+          echo '' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
