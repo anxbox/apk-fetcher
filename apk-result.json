@@ -23,5 +23,7 @@
     "final_url": "https://pool.apk.aptoide.com/appupdater/org-withouthat-acalendar-2009500-77535379-fe8aaa20399a0dc372c06e21b3203cf4.apk"
   },
   "candidates": [],
-  "md5_match": null
+  "md5_match": null,
+  "release_tag": "apk-47297875649",
+  "release_url": "https://github.com/anxbox/apk-fetcher/releases/download/apk-47297875649/aCalendar-2.9.5.apk"
 }
